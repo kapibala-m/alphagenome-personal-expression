@@ -47,6 +47,7 @@ def main():
     matching_gain = matching_metrics(y[~train], prediction, ["A"] * 3 + ["B"] * 3)["matching_gain"]
     motif_score = shared_feature_score(dosages, train)
     np.testing.assert_allclose([ridge_score, matching_gain, motif_score], [1, 1, 1], atol=1e-8)
+    print("Synthetic CPU smoke check")
     print(f"Ridge validation Pearson r     {ridge_score:.6f}")
     print(f"Matched-donor Pearson gain    {matching_gain:.6f}")
     print(f"Shared-feature unseen Pearson {motif_score:.6f}")

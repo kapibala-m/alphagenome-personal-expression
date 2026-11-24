@@ -184,10 +184,14 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
 
+    input_paths = {"manifest_sha256": args.manifest, "windows_sha256": args.windows}
+    inputs = {name: sha256(path) for name, path in input_paths.items()}
     predictions = run_ridge(
         read_full400_manifest(args.manifest), args.windows, args.haplotypes_dir, args.vcf_dir,
     )
-    write_tsv(predictions, args.output)
+    if any(sha256(path) != inputs[name] for name, path in input_paths.items()):
+        raise ValueError("The Full400 manifest or window file changed during the Ridge run.")
+    write_tsv(predictions.assign(**inputs), args.output)
     print(f"Wrote {len(predictions):,} validation predictions to {args.output}")
 
 

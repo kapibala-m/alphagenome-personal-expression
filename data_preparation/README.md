@@ -6,15 +6,15 @@ These commands reconstruct the GEUVADIS input tables and diploid HDF5 files used
 
 - Benchmark `gene_class.csv`, `corrected_log_tpm.annot.csv.gz`, and `samples.csv` from the protocol used in NB03. The cohort table uses `sample` and `population` columns. `train.h5` and `val.h5` provide `genes` and `samples`. The commands also accept their `.h5.gz` versions. [Benchmark code at the recorded revision](https://github.com/ni-lab/finetuning-enformer/tree/437ecf0f8a154a95637ac89207dc24182c73dc16) · [Benchmark HDF5 data](https://huggingface.co/anikethjr/finetuning-enformer/tree/main/data)
 - `gencode.v12.annotation.gtf.gz`, the Ensembl GRCh37 primary-assembly FASTA with a `.fai` index, and indexed phased GEUVADIS chromosome VCFs. Use the same reference and VCF build as in NB04. The scripts expect contig names `1` through `22` in the FASTA and VCFs. [GENCODE release 12](https://www.gencodegenes.org/human/release_12.html)
-- The project's [NB02 corrected expression export](#nb02-corrected-expression), with `TargetID` and one column per donor. For an exact historical rerun, use the export from the project archive. Regenerating it requires the original NB01 assay map.
+- The project's [corrected expression matrix](#nb02-corrected-expression), with `TargetID` and one column per donor. The archived NB02 export supports an exact historical rerun. Regenerating it requires the original assay map from NB01.
 
-If you have the project's NB03 `gene_manifest.tsv` and `gene_donor_splits.tsv`, pass those directly to steps 2 and 3. Existing NB05 `dataset_manifest.tsv.gz` files can serve as label input to steps 4 and 5.
+If you have the archived gene manifest and donor split tables (`gene_manifest.tsv` and `gene_donor_splits.tsv` from NB03), use them in steps 2 and 3. The original dataset manifest (`dataset_manifest.tsv.gz` from NB05) can supply the expression labels for steps 4 and 5.
 
 ## NB02 corrected expression
 
 For a numerical rerun of the historical experiments, obtain the project's NB02 `corrected_log_tpm.csv.gz` from its research archive and place it in `data/raw/`. The Enformer benchmark's `corrected_log_tpm.annot.csv.gz` supplies gene annotations for step 1. NB02 used the benchmark authors' companion corrected expression file as a reference check. [Enformer benchmark methods and data](https://pmc.ncbi.nlm.nih.gov/articles/PMC13386774/)
 
-To regenerate the project export, start with the uncorrected `GD660.GeneQuantRPKM.txt.gz` and the NB01 `rna_donor_sample.tsv` assay map. NB01 maps the SDRF `Characteristics[individual]` to `Assay Name` and verifies one assay per selected donor. The map used in NB02 identifies 462 assays. [GEUVADIS study E-GEUV-1](https://www.ebi.ac.uk/biostudies/arrayexpress/studies/E-GEUV-1)
+To regenerate the project export, use the uncorrected `GD660.GeneQuantRPKM.txt.gz` and the original assay map (`rna_donor_sample.tsv`, NB01). The map pairs the SDRF `Characteristics[individual]` with `Assay Name` and assigns one assay to each of 462 selected donors. [GEUVADIS study E-GEUV-1](https://www.ebi.ac.uk/biostudies/arrayexpress/studies/E-GEUV-1)
 
 1. Sort the map by assay name, select those 462 expression columns, and rename them to donor IDs.
 2. Divide RPKM by each assay's sum across genes and multiply by one million to obtain TPM. Keep genes with zero TPM in fewer than half of the assays.

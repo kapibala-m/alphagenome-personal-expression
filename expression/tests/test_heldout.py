@@ -19,7 +19,7 @@ import pandas as pd
 
 from data_preparation._tables import SEQUENCE_LENGTH, sha256, write_tsv
 from data_preparation import haplotypes, prepare_population
-from expression import compare_validation, evaluate_unseen, matching_control, prepare_manifest, train
+from expression import compare_validation, evaluate_unseen, matching_control, prepare_manifest, ridge, train
 from expression.compare_validation import RECORD_KEYS, RIDGE_MODEL
 
 
@@ -359,6 +359,39 @@ class HeldoutTests(unittest.TestCase):
 
     def test_unseen_matching_rejects_different_test_hdf5_versions(self):
         self.assert_unseen_matching_rejected(r"HDF5 provenance differs for chr8\.h5", lora_haplotypes={"chr8.h5": "b" * 64})
+
+    def test_ridge_export_rejects_a_different_training_manifest_or_windows(self):
+        with TemporaryDirectory() as directory, tiny_unseen_run(Path(directory)) as head:
+            root = Path(directory)
+            records = prepare_manifest.read_full400_manifest(head.full400_manifest)
+            validation = records.loc[records["split"].eq("val")]
+            predictions = validation[RECORD_KEYS].assign(
+                model=RIDGE_MODEL, z=validation["Z"], prediction=validation["Z"],
+            )
+            output = root / "ridge.tsv.gz"
+            command = [
+                "ridge", "--manifest", str(head.full400_manifest), "--windows", str(head.windows),
+                "--haplotypes-dir", str(head.haplotypes_dir), "--vcf-dir", str(root), "--output", str(output),
+            ]
+            with patch.object(sys, "argv", command), patch.object(ridge, "run_ridge", return_value=predictions):
+                ridge.main()
+            exported = pd.read_csv(output, sep="\t")
+            manifest_digest = sha256(head.full400_manifest)
+            self.assertTrue(exported["manifest_sha256"].eq(manifest_digest).all())
+            self.assertTrue(exported["windows_sha256"].eq(sha256(head.windows)).all())
+            tables = {"head": head.run_dir / "best_val_predictions.tsv", RIDGE_MODEL: output}
+            summary = compare_validation.summarize_validation(records, tables, manifest_digest=manifest_digest)
+            self.assertEqual(set(summary["model"]), set(tables))
+
+            for column, error in (
+                ("manifest_sha256", "ridge_maf05 training manifest differs"),
+                ("windows_sha256", "Ridge training manifest or windows differ from head"),
+            ):
+                with self.subTest(column=column):
+                    tables[RIDGE_MODEL] = root / f"other_{column}.tsv"
+                    write_tsv(exported.assign(**{column: "f" * 64}), tables[RIDGE_MODEL])
+                    with self.assertRaisesRegex(ValueError, error):
+                        compare_validation.summarize_validation(records, tables, manifest_digest=manifest_digest)
 
     def test_unseen_matching_rejects_different_training_inputs(self):
         for name in ("full400_manifest", "weights"):

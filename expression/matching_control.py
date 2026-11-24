@@ -162,6 +162,11 @@ def main():
         manifest_digest, windows_digest = sha256(args.manifest), sha256(args.windows)
         if head["manifest"] != manifest_digest or head["windows"] != windows_digest:
             raise ValueError("The seen validation checkpoints differ from the scoring manifest or windows.")
+        ridge_metadata = aligned.get(RIDGE_MODEL, (None, None))[1]
+        if ridge_metadata is not None and ridge_metadata["training_inputs"] != {
+            "manifest": manifest_digest, "windows": windows_digest,
+        }:
+            raise ValueError("Ridge training manifest or windows differ from the scoring inputs.")
         predictions = {model: pair[0] for model, pair in aligned.items()}
     else:
         head, head_run = aligned_unseen_predictions(args.head, observed, populations, "head")

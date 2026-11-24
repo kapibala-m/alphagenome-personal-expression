@@ -18,6 +18,7 @@ from .validation import BEST_VALIDATION_FILE, nb15_pearson
 RECORD_KEYS = ["group", *PAIR_COLUMNS]
 RIDGE_MODEL = "ridge_maf05"
 ELASTICNET_MODEL = "elasticnet_maf05"
+RIDGE_INPUT_COLUMNS = {"manifest_sha256": "manifest", "windows_sha256": "windows"}
 
 
 def check_best_validation(path, table, model):
@@ -60,16 +61,23 @@ def read_aligned_predictions(path, observed, model):
     metadata = None
     if linear:
         required.add("model")
-    columns = required | {"model", "checkpoint_update", "checkpoint_kind"}
+    columns = required | {"model", "checkpoint_update", "checkpoint_kind", *RIDGE_INPUT_COLUMNS}
     table = pd.read_csv(
         path, sep="\t", usecols=lambda column: column in columns,
-        dtype={**dict.fromkeys(RECORD_KEYS, str), "z": float, "prediction": float},
+        dtype={**dict.fromkeys([*RECORD_KEYS, *RIDGE_INPUT_COLUMNS], str), "z": float, "prediction": float},
         float_precision="round_trip",
     )
     if not required.issubset(table.columns):
         raise ValueError(f"{model} prediction file is missing required columns.")
     if linear:
         table = table.loc[table["model"].eq(model)]
+        if model == RIDGE_MODEL and any(column in table for column in RIDGE_INPUT_COLUMNS):
+            if not set(RIDGE_INPUT_COLUMNS).issubset(table.columns):
+                raise ValueError("Ridge predictions are missing a manifest or window digest.")
+            inputs = table[list(RIDGE_INPUT_COLUMNS)].drop_duplicates()
+            if len(inputs) != 1 or inputs.isna().to_numpy().any():
+                raise ValueError("Ridge predictions contain inconsistent training inputs.")
+            metadata = {"training_inputs": inputs.rename(columns=RIDGE_INPUT_COLUMNS).iloc[0].to_dict()}
     else:
         if "model" in table and not table["model"].eq(model).all():
             raise ValueError(f"Expected {model} predictions in {path}.")
@@ -112,7 +120,12 @@ def summarize_validation(records, predictions, *, manifest_digest=None):
     if manifest_digest is not None:
         for model, source in sources.items():
             if source.get("manifest") != manifest_digest:
-                raise ValueError(f"The {model} checkpoint differs from the scoring Full400 manifest.")
+                raise ValueError(f"The {model} training manifest differs from the scoring Full400 manifest.")
+    if RIDGE_MODEL in sources:
+        ridge = sources[RIDGE_MODEL]
+        for model in ("head", "lora"):
+            if model in sources and any(sources[model].get(name) != digest for name, digest in ridge.items()):
+                raise ValueError(f"Ridge training manifest or windows differ from {model}.")
 
     rows = []
     for model, (prediction, _) in tables.items():

@@ -1,6 +1,8 @@
 # NB19 motif-count transfer
 
-The pilot asks whether an AlphaGenome readout trained on a known sequence rule can recover it at new loci. Both readouts receive the same 131,072 bp diploid GEUVADIS sequence. The shared synthetic target is the mean count of exact `CACGTG` matches across the two donor haplotypes, minus the corresponding GRCh37 reference count, divided by a training-only scale. Counts use the central 32,768 bp. The scale is the root mean within-gene variance over the 32 seen training loci (`ddof=0`, saved value 0.365970). In the locus-specific control, balanced seeded signs multiply that target separately within the seen and unseen sets.
+We applied the same motif-count rule to the same test donors at seen and unseen loci. This tests whether a model trained to predict the count difference at one set of loci can recover it at new loci.
+
+Both readouts receive the same 131,072 bp diploid GEUVADIS sequence. The shared synthetic target is the mean count of exact `CACGTG` matches across the two donor haplotypes, minus the corresponding GRCh37 reference count, divided by a training-only scale. Counts use the central 32,768 bp. The scale is the root mean within-gene variance over the 32 seen training loci (`ddof=0`, saved value 0.365970). In the locus-specific control, balanced seeded signs multiply that target separately within the seen and unseen sets.
 
 ## Donors, loci, and checkpoint selection
 

@@ -83,7 +83,7 @@ python -m expression.ridge \
 
 The runner implements the `ridge_maf05` arm of `nb15_linear_baselines_v3/run_baselines.py`. It derives diploid ALT dosages from biallelic cis-SNVs in the same 131,072 bp windows and checks them against HDF5 sequences. The 13 Ridge penalties range from 0.01 to 10,000. Each gene uses five shuffled training-only folds with seed 42. Each fold fits its own MAF filter (≥ 0.05) and scaler. The penalty minimizes mean fold MSE, with ties going to the larger penalty, and the model is refit with all 327 training donors before scoring the 17 validation donors.
 
-Ridge checks the source VCF's SHA-256 once per chromosome when it is recorded in the HDF5. For archived NB08 files without a digest, it checks dosage for every train and validation donor and checks for variable sites missing from the VCF. Keep each VCF and index fixed during the run. Ridge checks for input changes before returning predictions.
+Ridge checks the source VCF's SHA-256 once per chromosome when it is recorded in the HDF5. For archived NB08 files without a digest, it checks dosage for every train and validation donor and checks for variable sites missing from the VCF. Keep each VCF and index fixed during the run. The prediction table records the SHA-256 of its Full400 manifest and window table.
 
 ### 4. Recompute the comparison
 
@@ -96,7 +96,9 @@ python -m expression.compare_validation \
   --output data/runs/full400_validation.tsv
 ```
 
-The scorer aligns the gene, donor, group and label against the Full400 validation manifest. Keep the best prediction table beside its `best.pt` and `best_validation.json`. The scorer verifies the model, update and file hashes for best exports, including renamed and gzip-compressed copies. When both best exports record training inputs, it also verifies that Head and LoRA share the training manifest, windows, weights and HDF5 files. Each recorded training manifest must match the supplied Full400 manifest. Archived TSVs without checkpoint or model tags take their model names from the command-line arguments.
+The scorer aligns each model's gene, donor, group and label against the Full400 validation manifest. Keep each best prediction table beside its `best.pt` and `best_validation.json`. The scorer verifies the model, update and file hashes for best exports, including renamed and gzip-compressed copies. When both best exports record training inputs, it checks that Head and LoRA share the training manifest, windows, weights and HDF5 files.
+
+Each recorded training manifest must match the supplied Full400 manifest. The scorer compares the Ridge window digest with any window digests recorded for the sequence runs. Archived Ridge tables without digests still use validation-record and label alignment. Older Head and LoRA tables without checkpoint or model tags take their model names from the command-line arguments.
 
 The training log and scorer both use the NB15 mean within each group. A gene with constant predictions contributes zero, and a gene with constant validation targets is excluded. Each scored gene has equal weight.
 
