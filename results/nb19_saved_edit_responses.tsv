@@ -1,0 +1,17 @@
+mode	locus_set	direction	region	genes	mean_matched_response_10_bins	mean_matched_response_256_bins	source
+head	seen	create	central	32	0.209082	0.274768	NB19 Cell 34
+head	seen	create	flanking	32	-0.001073	-0.004893	NB19 Cell 34
+head	unseen	create	central	16	0.230155	0.314469	NB19 Cell 34
+head	unseen	create	flanking	16	0.027714	-0.004680	NB19 Cell 34
+lora	seen	create	central	32	0.436850	0.331706	NB19 Cell 34
+lora	seen	create	flanking	32	0.029410	0.028709	NB19 Cell 34
+lora	unseen	create	central	16	0.396287	0.286951	NB19 Cell 34
+lora	unseen	create	flanking	16	0.028993	0.015721	NB19 Cell 34
+head	seen	destroy	central	10	0.219226	0.189591	NB19 Cell 34
+head	seen	destroy	flanking	10	0.008485	0.004577	NB19 Cell 34
+head	unseen	destroy	central	4	0.512704	0.628176	NB19 Cell 34
+head	unseen	destroy	flanking	4	0.001082	0.001571	NB19 Cell 34
+lora	seen	destroy	central	10	0.290550	0.308019	NB19 Cell 34
+lora	seen	destroy	flanking	10	0.031805	0.023648	NB19 Cell 34
+lora	unseen	destroy	central	4	0.224265	0.565942	NB19 Cell 34
+lora	unseen	destroy	flanking	4	0.006442	0.009059	NB19 Cell 34

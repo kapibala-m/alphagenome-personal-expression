@@ -1,0 +1,7 @@
+model	cohort	genes	scored_genes	valid_r_genes	mean_pearson	median_pearson	constant_prediction_genes	all_pairs_mse	single_mse	source
+head	All	670	670	670	0.048090	0.040327	0	1.996201	2.112443	NB15 unseen670 evaluation output
+head	Non-YRI	670	670	670	0.047911	0.039024	0	1.988674	2.111088	NB15 unseen670 evaluation output
+head	YRI	670	670	670	0.042598	0.032656	0	2.007010	2.118496	NB15 unseen670 evaluation output
+lora	All	670	670	670	0.043512	0.040367	0	2.006178	3.916318	NB15 unseen670 evaluation output
+lora	Non-YRI	670	670	670	0.045179	0.041949	0	1.995328	3.911641	NB15 unseen670 evaluation output
+lora	YRI	670	670	670	0.035749	0.032619	0	2.016842	3.937215	NB15 unseen670 evaluation output

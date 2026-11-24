@@ -1,0 +1,12 @@
+/data/
+.venv/
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+*.partial
+*.h5
+*.h5.gz
+*.vcf
+*.vcf.gz
+*.safetensors
+*.pt

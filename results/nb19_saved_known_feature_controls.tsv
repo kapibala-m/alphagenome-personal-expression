@@ -1,0 +1,11 @@
+world	readout	split	genes	variable_target_genes	mean_pearson_score	all_pairs_mse	zero_all_pairs_mse	pair_skill	source
+locus_specific	gene_specific_feature	seen_test	32	32	1.0	0.000000	1.940430	1.000000	NB19 Cell 10
+locus_specific	gene_specific_feature	val	32	32	1.0	0.000000	1.986428	1.000000	NB19 Cell 10
+locus_specific	shared_feature	seen_test	32	32	-0.0	1.929029	1.940430	0.005875	NB19 Cell 10
+locus_specific	shared_feature	unseen_test	16	16	-0.0	1.557346	1.498897	-0.038995	NB19 Cell 10
+locus_specific	shared_feature	val	32	32	0.0	1.933752	1.986428	0.026518	NB19 Cell 10
+shared	gene_specific_feature	seen_test	32	32	1.0	0.000000	1.940430	1.000000	NB19 Cell 10
+shared	gene_specific_feature	val	32	32	1.0	0.000000	1.986428	1.000000	NB19 Cell 10
+shared	shared_feature	seen_test	32	32	1.0	0.000000	1.940430	1.000000	NB19 Cell 10
+shared	shared_feature	unseen_test	16	16	1.0	0.000000	1.498897	1.000000	NB19 Cell 10
+shared	shared_feature	val	32	32	1.0	0.000000	1.986428	1.000000	NB19 Cell 10

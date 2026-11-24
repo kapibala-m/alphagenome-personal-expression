@@ -1,0 +1,19 @@
+world	readout_bins	mode	split	checkpoint_update	genes	mean_pearson_score	all_pairs_mse	pair_skill	source
+shared	10	head	val	2000	32	0.545495	1.135449	0.428396	NB19 Cell 19
+shared	10	head	seen_test	2000	32	0.534102	1.057383	0.455078	NB19 Cell 19
+shared	10	head	unseen_test	2000	16	-0.118200	1.591384	-0.061703	NB19 Cell 19
+shared	10	lora	val	2000	32	0.673802	0.516511	0.739980	NB19 Cell 19
+shared	10	lora	seen_test	2000	32	0.717633	0.477782	0.753775	NB19 Cell 19
+shared	10	lora	unseen_test	2000	16	-0.097763	1.708055	-0.139541	NB19 Cell 19
+locus_specific	10	head	val	2000	32	0.489538	1.143735	0.424225	NB19 Cell 19
+locus_specific	10	head	seen_test	2000	32	0.415843	1.155799	0.404360	NB19 Cell 19
+locus_specific	10	head	unseen_test	2000	16	-0.000790	1.503381	-0.002992	NB19 Cell 19
+locus_specific	10	lora	val	2000	32	0.669331	0.540989	0.727657	NB19 Cell 19
+locus_specific	10	lora	seen_test	2000	32	0.694662	0.540927	0.721233	NB19 Cell 19
+locus_specific	10	lora	unseen_test	2000	16	0.012526	1.663689	-0.109942	NB19 Cell 19
+shared	256	head	seen_test	2000	32	0.549124	0.905445	0.533379	NB19 Cell 31
+shared	256	head	unseen_test	2000	16	-0.097661	1.631635	-0.088557	NB19 Cell 31
+shared	256	head	val	2000	32	0.533935	1.014570	0.489249	NB19 Cell 31
+shared	256	lora	seen_test	2000	32	0.731616	0.452795	0.766652	NB19 Cell 31
+shared	256	lora	unseen_test	2000	16	-0.006068	1.600815	-0.067995	NB19 Cell 31
+shared	256	lora	val	2000	32	0.705751	0.474636	0.761061	NB19 Cell 31

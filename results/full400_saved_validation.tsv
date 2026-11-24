@@ -1,0 +1,7 @@
+group	model	genes	validation_records	scored_genes	mean_pearson
+random_split	head	200	3400	200	0.180279
+random_split	lora	200	3400	200	0.248617
+random_split	ridge_maf05	200	3400	200	0.337672
+yri_split	head	200	3400	200	0.167324
+yri_split	lora	200	3400	200	0.207513
+yri_split	ridge_maf05	200	3400	200	0.286849

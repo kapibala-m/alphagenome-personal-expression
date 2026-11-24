@@ -1,0 +1,5 @@
+group	baseline	sequence_model	genes	test_records	delta_pearson	single_mse_gain	single_mse_p025	single_mse_p975	matching_mse_gain	matching_mse_p025	matching_mse_p975	source
+random_split	elasticnet_maf05	lora	200	15400	0.004284	-0.000148	-0.001410	0.000752	+0.001357	0.000722	0.001915	NB18 Part 3 saved summary, calibrated linear baseline
+yri_split	elasticnet_maf05	lora	200	15400	0.005024	+0.003125	-0.001212	0.007339	+0.004664	0.002624	0.006945	NB18 Part 3 saved summary, calibrated linear baseline
+random_split	ridge_maf05	lora	200	15400	0.002519	-0.000053	-0.001667	0.000798	+0.001602	0.001117	0.002024	NB18 Part 3 saved summary, calibrated linear baseline
+yri_split	ridge_maf05	lora	200	15400	0.005446	+0.004648	-0.000250	0.009928	+0.004869	0.002735	0.007272	NB18 Part 3 saved summary, calibrated linear baseline
