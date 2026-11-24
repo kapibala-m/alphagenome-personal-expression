@@ -6,7 +6,7 @@ These commands reconstruct the GEUVADIS input tables and diploid HDF5 files used
 
 - Benchmark `gene_class.csv`, `corrected_log_tpm.annot.csv.gz`, and `samples.csv` from the protocol used in NB03. The cohort table uses `sample` and `population` columns. `train.h5` and `val.h5` provide `genes` and `samples`. The commands also accept their `.h5.gz` versions. [Benchmark code at the recorded revision](https://github.com/ni-lab/finetuning-enformer/tree/437ecf0f8a154a95637ac89207dc24182c73dc16) · [Benchmark HDF5 data](https://huggingface.co/anikethjr/finetuning-enformer/tree/main/data)
 - `gencode.v12.annotation.gtf.gz`, the Ensembl GRCh37 primary-assembly FASTA with a `.fai` index, and indexed phased GEUVADIS chromosome VCFs. Use the same reference and VCF build as in NB04. The scripts expect contig names `1` through `22` in the FASTA and VCFs. [GENCODE release 12](https://www.gencodegenes.org/human/release_12.html)
-- The [NB02 corrected expression export](#nb02-corrected-expression), with `TargetID` and one column per donor.
+- The project's [NB02 corrected expression export](#nb02-corrected-expression), with `TargetID` and one column per donor. For an exact historical rerun, use the export from the project archive. Regenerating it requires the original NB01 assay map.
 
 If you have the project's NB03 `gene_manifest.tsv` and `gene_donor_splits.tsv`, pass those directly to steps 2 and 3. Existing NB05 `dataset_manifest.tsv.gz` files can serve as label input to steps 4 and 5.
 
@@ -89,7 +89,7 @@ mkdir -p data/scratch
 
 ## Optional HDF5 fingerprint preflight
 
-When the Full400 or unseen evaluation runs in parallel, fingerprint the completed HDF5 files once and pass the resulting file as `--haplotype-fingerprints` to each job.
+On POSIX systems, parallel Full400 or unseen evaluation jobs can share a fingerprint file for completed HDF5 inputs. Run the preflight on the filesystem the jobs will read and pass the output as `--haplotype-fingerprints`.
 
 ```bash
 python -m data_preparation.haplotypes \
@@ -98,7 +98,7 @@ python -m data_preparation.haplotypes \
   --output data/derived/haplotype_fingerprints.json
 ```
 
-Generate this file on the filesystem used by the jobs. Each reader checks the open file's identity and timestamps before reusing its SHA-256. A reader recomputes the hash when the recorded identity or timestamps differ. Use a new fingerprint file when preparing a new input version.
+Each reader checks the open file's identity and timestamps before reusing its SHA-256. Windows readers calculate the SHA-256 from the HDF5 contents at startup. Generate new fingerprints for each new input version.
 
 ## Five-population donor labels
 

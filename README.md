@@ -1,6 +1,6 @@
-# Evaluating AlphaGenome for Personalized Gene Expression Prediction
+# Fine-Tuning and Evaluation of AlphaGenome for Personalized Gene Expression Prediction
 
-This project evaluates sequence-based prediction of expression differences across GEUVADIS donors and tests whether a known sequence rule transfers across loci.
+We built a diploid expression predictor on top of AlphaGenome using phased haplotypes from 421 GEUVADIS donors. The expression head scores each haplotype, and the model averages the two scores. The training loss combines single-donor expression z-scores and within-gene expression differences between donors. We compared head-only tuning and LoRA fine-tuning with cis-SNP Ridge and used a synthetic motif-count task to test transfer to held-out loci.
 
 ## Recorded results
 
@@ -37,4 +37,4 @@ python -m venv .venv
 2. [Expression benchmark](expression/README.md) covers Head-only and LoRA training, cis-SNP Ridge, unseen-gene evaluation, and the NB16 matching control.
 3. [Motif transfer](motif_transfer/README.md) covers the NB19 donor split, synthetic targets, 10-bin and 256-bin readouts, and fixed-checkpoint probe.
 
-The tables above are archived full-scale results. The CPU example verifies a small synthetic pipeline. Full reruns use the external GEUVADIS inputs, the project's NB02 export, and the pretrained AlphaGenome-PyTorch weights listed in the guides.
+The tables come from the original full-scale runs. Full reruns use the external GEUVADIS inputs, the project's NB02 export, and the pretrained AlphaGenome-PyTorch weights listed in the guides. Head and LoRA training use the Python 3.12+ environment described in the [expression guide](expression/README.md#training-and-inference).

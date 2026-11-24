@@ -10,7 +10,8 @@ import pandas as pd
 from data_preparation._tables import sha256, write_tsv
 from data_preparation.prepare_population import read_population
 from .compare_validation import (
-    ELASTICNET_MODEL, RECORD_KEYS, RIDGE_MODEL, align_prediction_table, read_aligned_predictions,
+    ELASTICNET_MODEL, RECORD_KEYS, RIDGE_MODEL, align_prediction_table, check_training_sources,
+    read_aligned_predictions,
 )
 from .prepare_manifest import read_full400_manifest, read_gene_chromosomes, read_unseen_manifest, unseen_cohorts
 
@@ -68,15 +69,6 @@ def aligned_unseen_predictions(path, observed, populations, model):
     return align_prediction_table(table, observed, model), metadata
 
 
-def check_training_sources(head, lora, label):
-    for field, name in (("manifest", "full400_manifest"), ("weights", "weights")):
-        digest = head.get(field)
-        if not digest or digest != lora.get(field):
-            raise ValueError(f"The {label} {name} differs between Head and LoRA or is missing.")
-    if head.get("haplotypes") != lora.get("haplotypes"):
-        raise ValueError(f"The {label} training HDF5 differs between Head and LoRA.")
-
-
 def check_unseen_sources(head, lora, manifest, windows, filenames):
     head_inputs = head.get("input_sha256", {})
     lora_inputs = lora.get("input_sha256", {})
@@ -86,7 +78,7 @@ def check_unseen_sources(head, lora, manifest, windows, filenames):
             raise ValueError(f"The unseen670 {name} differs between the evaluations or the scoring input.")
     sources = (
         {"manifest": inputs.get("full400_manifest"), "weights": inputs.get("weights"),
-         "haplotypes": report.get("training_haplotypes_sha256")}
+         "windows": inputs["windows"], "haplotypes": report.get("training_haplotypes_sha256")}
         for report, inputs in ((head, head_inputs), (lora, lora_inputs))
     )
     check_training_sources(*sources, label="unseen670")
@@ -168,9 +160,7 @@ def main():
         head, lora = ((aligned[model][1] or {}).get("training_inputs", {}) for model in ("head", "lora"))
         check_training_sources(head, lora, "seen validation")
         manifest_digest, windows_digest = sha256(args.manifest), sha256(args.windows)
-        if head["manifest"] != manifest_digest or any(
-            source.get("windows") != windows_digest for source in (head, lora)
-        ):
+        if head["manifest"] != manifest_digest or head["windows"] != windows_digest:
             raise ValueError("The seen validation checkpoints differ from the scoring manifest or windows.")
         predictions = {model: pair[0] for model, pair in aligned.items()}
     else:

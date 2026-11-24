@@ -4,7 +4,7 @@ import argparse
 from contextlib import ExitStack, contextmanager
 import hashlib
 import json
-from os import fstat
+import os
 from pathlib import Path
 
 import h5py
@@ -12,8 +12,12 @@ import h5py
 from ._tables import file_stamp, sha256, staged_output, validate_haplotype_header
 
 
+# Windows file stamps can retain their old values after an in-place edit.
+REUSE_PREFLIGHT = os.name == "posix"
+
+
 def _file_stamp(source):
-    return file_stamp(fstat(source.fileno()))
+    return file_stamp(os.fstat(source.fileno()))
 
 
 def _fingerprint(source):
@@ -26,7 +30,9 @@ class HaplotypeStore:
         self.directory = directory
         self.windows_digest = windows_digest
         self.expected_digests = expected_digests
-        self._fingerprints = {} if fingerprints_path is None else json.loads(fingerprints_path.read_text(encoding="utf-8"))
+        self._fingerprints = {}
+        if REUSE_PREFLIGHT and fingerprints_path is not None:
+            self._fingerprints = json.loads(fingerprints_path.read_text(encoding="utf-8"))
         self.digests = {}
         self.handles = {}
         self._sources = {}

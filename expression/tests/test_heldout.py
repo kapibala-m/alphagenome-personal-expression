@@ -19,8 +19,8 @@ import pandas as pd
 
 from data_preparation._tables import SEQUENCE_LENGTH, sha256, write_tsv
 from data_preparation import haplotypes, prepare_population
-from expression import evaluate_unseen, matching_control, prepare_manifest, train
-from expression.compare_validation import RECORD_KEYS
+from expression import compare_validation, evaluate_unseen, matching_control, prepare_manifest, train
+from expression.compare_validation import RECORD_KEYS, RIDGE_MODEL
 
 
 class FirstBaseModel(nn.Linear):
@@ -247,7 +247,10 @@ class HeldoutTests(unittest.TestCase):
             with patch.object(sys, "argv", command):
                 haplotypes.main()
             args.shards = 2
-            with patch.object(haplotypes, "_fingerprint", wraps=haplotypes._fingerprint) as digest:
+            with (
+                patch.object(haplotypes, "REUSE_PREFLIGHT", True),
+                patch.object(haplotypes, "_fingerprint", wraps=haplotypes._fingerprint) as digest,
+            ):
                 evaluate_unseen.run(args)
                 digest.assert_not_called()
                 target = args.haplotypes_dir / "chr8.h5"
@@ -257,6 +260,28 @@ class HeldoutTests(unittest.TestCase):
                     evaluate_unseen.run(args)
                 digest.assert_called_once()
                 self.assertEqual(Path(digest.call_args.args[0].name), target)
+
+    def test_windows_rehashes_preflight_with_a_stale_digest(self):
+        with TemporaryDirectory() as directory, tiny_unseen_run(Path(directory)) as args:
+            target = args.haplotypes_dir / "chr8.h5"
+            old_digest = sha256(target)
+            with h5py.File(target, "r+") as handle:
+                handle["seqs"][0, 0, 0] = 3
+            actual_digest = sha256(target)
+            self.assertNotEqual(actual_digest, old_digest)
+            # Simulate the unchanged file stamp reported after an in-place edit on Windows.
+            with target.open("rb") as source:
+                stamp = haplotypes._file_stamp(source)
+            preflight = Path(directory) / "fingerprints.json"
+            preflight.write_text(json.dumps({target.name: {"stamp": stamp, "sha256": old_digest}}),
+                                 encoding="utf-8")
+            with (
+                patch.object(haplotypes, "REUSE_PREFLIGHT", False),
+                haplotypes.HaplotypeStore(args.haplotypes_dir, sha256(args.windows),
+                                          fingerprints_path=preflight) as store,
+            ):
+                self.assertEqual(store.open(target.name)["seqs"][0, 0, 0], 3)
+                self.assertEqual(store.digests[target.name], actual_digest)
 
     def test_seen_matching_rejects_different_training_inputs(self):
         with TemporaryDirectory() as directory, tiny_unseen_run(Path(directory)) as head:
@@ -288,6 +313,49 @@ class HeldoutTests(unittest.TestCase):
                         with self.assertRaisesRegex(ValueError, f"seen validation {digest_name} differs"):
                             matching_control.main()
                     self.assertFalse(output.exists())
+
+    def test_full400_comparison_verifies_training_and_scoring_manifests(self):
+        with TemporaryDirectory() as directory, tiny_unseen_run(Path(directory)) as head:
+            root = Path(directory)
+            records = prepare_manifest.read_manifest(head.full400_manifest)
+            validation = records.loc[records["split"].eq("val")]
+            ridge, output = root / "ridge.tsv", root / "comparison.tsv"
+            write_tsv(validation[RECORD_KEYS].assign(
+                model=RIDGE_MODEL, z=validation["Z"], prediction=validation["Z"],
+            ), ridge)
+            other_manifest = root / "other.tsv"
+            records.loc[records["split"].eq("train"), "Z"] += 1
+            write_tsv(records, other_manifest)
+            lora = SimpleNamespace(**vars(head))
+            lora.mode = "lora"
+            lora.full400_manifest = other_manifest
+            lora.run_dir = root / "lora"
+            publish_checkpoint(lora)
+            command = [
+                "compare", "--manifest", str(head.full400_manifest),
+                "--head", str(head.run_dir / "best_val_predictions.tsv"),
+                "--lora", str(lora.run_dir / "best_val_predictions.tsv"),
+                "--ridge", str(ridge), "--output", str(output),
+            ]
+            with patch.object(sys, "argv", command):
+                with self.assertRaisesRegex(ValueError, "Full400 validation full400_manifest differs"):
+                    compare_validation.main()
+            self.assertFalse(output.exists())
+
+            lora.run_dir = root / "lora-matched"
+            lora.full400_manifest = head.full400_manifest
+            publish_checkpoint(lora)
+            command[command.index("--lora") + 1] = str(lora.run_dir / "best_val_predictions.tsv")
+            command[command.index("--manifest") + 1] = str(other_manifest)
+            with patch.object(sys, "argv", command):
+                with self.assertRaisesRegex(ValueError, "differs from the scoring Full400 manifest"):
+                    compare_validation.main()
+            self.assertFalse(output.exists())
+
+            command[command.index("--manifest") + 1] = str(head.full400_manifest)
+            with patch.object(sys, "argv", command):
+                compare_validation.main()
+            self.assertEqual(set(pd.read_csv(output, sep="\t")["model"]), {"head", "lora", RIDGE_MODEL})
 
     def test_unseen_matching_rejects_different_test_hdf5_versions(self):
         self.assert_unseen_matching_rejected(r"HDF5 provenance differs for chr8\.h5", lora_haplotypes={"chr8.h5": "b" * 64})

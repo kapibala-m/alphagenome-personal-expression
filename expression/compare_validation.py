@@ -92,11 +92,30 @@ def aligned_predictions(path, observed, model):
     return read_aligned_predictions(path, observed, model)[0]
 
 
-def summarize_validation(records, predictions):
+def check_training_sources(head, lora, label):
+    for field, name in (("manifest", "full400_manifest"), ("weights", "weights"), ("windows", "windows")):
+        digest = head.get(field)
+        if not digest or digest != lora.get(field):
+            raise ValueError(f"The {label} {name} differs between Head and LoRA or is missing.")
+    if head.get("haplotypes") != lora.get("haplotypes"):
+        raise ValueError(f"The {label} training HDF5 differs between Head and LoRA.")
+
+
+def summarize_validation(records, predictions, *, manifest_digest=None):
     observed = records.loc[records["split"].eq("val")].set_index(RECORD_KEYS)["Z"]
+    tables = {model: read_aligned_predictions(path, observed, model)
+              for model, path in predictions.items()}
+    sources = {model: metadata["training_inputs"] for model, (_, metadata) in tables.items()
+               if metadata is not None and "training_inputs" in metadata}
+    if "head" in sources and "lora" in sources:
+        check_training_sources(sources["head"], sources["lora"], "Full400 validation")
+    if manifest_digest is not None:
+        for model, source in sources.items():
+            if source.get("manifest") != manifest_digest:
+                raise ValueError(f"The {model} checkpoint differs from the scoring Full400 manifest.")
+
     rows = []
-    for model, path in predictions.items():
-        prediction = aligned_predictions(path, observed, model)
+    for model, (prediction, _) in tables.items():
         aligned = pd.DataFrame({"z": observed, "prediction": prediction})
         for (group, _), gene in aligned.groupby(level=["group", "gene_id"]):
             y = gene["z"].to_numpy(dtype=float)
@@ -126,6 +145,7 @@ def main():
     summary = summarize_validation(
         read_full400_manifest(args.manifest),
         {"head": args.head, "lora": args.lora, RIDGE_MODEL: args.ridge},
+        manifest_digest=sha256(args.manifest),
     )
     write_tsv(summary, args.output)
     print(summary.to_string(index=False))

@@ -15,19 +15,14 @@ The global split is stratified by the five GEUVADIS populations using seeds 42, 
 
 Cells 15–19 record a shared pretrained backbone, fresh prediction heads and LoRA adapters, seed 42, a matched training-pair stream, disabled augmentation, and synthetic pairwise MSE. Each arm uses one GPU, 2,000 updates and eight pairs per update. The checkpoint with the lowest seen-validation all-pairs MSE is selected before held-out scoring. All six recorded arms selected update 2,000. The original four arms cross 10-bin pooling (1,280 bp) with Head and LoRA and the two target rules. The two 256-bin arms use the shared rule and pool the full 32,768 bp counting window.
 
-## Saved results and application claims
-
-The tables preserve numbers as displayed in the original notebook.
+## Transfer results
 
 Pair skill is one minus the all-pairs MSE divided by the MSE of a zero-difference prediction. Mean Pearson \(r\) weights every scored gene equally. Constant targets are excluded and constant predictions on variable targets score zero.
 
-| Claim | Evidence |
+| Experiment | Archived result |
 | --- | --- |
-| The count difference defines a shared rule. | Cell 8 records the diploid count difference and training-only scaling. The target contains no expression measurements. |
-| A linear model supplied with the count difference recovers the target at new loci. | Cells 9–10 fit a common linear readout on seen training rows. It gives **mean per-gene \(r=1.0\)** and effectively zero all-pairs MSE on unseen test for the shared rule. For locus-specific signs, its unseen test pair skill is −0.038995. Gene-specific fits recover the signed rule at seen loci using training coefficients for those loci. [Saved controls](../results/nb19_saved_known_feature_controls.tsv) |
-| With full counting-window pooling, the sequence model reaches about 0.73 at seen loci and stays near zero at new loci. | Cell 31 reports **0.731616** on the 32 seen loci and **−0.006068** on the 16 unseen loci for **256-bin LoRA**, using the same 64 held-out donors. Unseen test pair skill is −0.067995 relative to a zero-difference predictor. [Saved training and transfer scores](../results/nb19_saved_transfer.tsv) |
-
-The application numbers refer to 256-bin LoRA on the shared target. The conclusion applies to transfer in this pilot. The 0.73 score is the equal-weight mean of within-gene correlations on the seen test split.
+| Linear control with the count difference as input | Cells 9–10 fit a common linear readout on seen training rows. It gives **mean per-gene \(r=1.0\)** and effectively zero all-pairs MSE on unseen test for the shared rule. For locus-specific signs, its unseen test pair skill is −0.038995. Gene-specific fits recover the signed rule at seen loci using training coefficients for those loci. [Saved controls](../results/nb19_saved_known_feature_controls.tsv) |
+| 256-bin LoRA on the shared rule | Cell 31 reports **0.731616** on the 32 seen loci and **−0.006068** on the 16 unseen loci, using the same 64 held-out donors. Unseen test pair skill is −0.067995 relative to a zero-difference predictor. [Saved training and transfer scores](../results/nb19_saved_transfer.tsv) |
 
 ### Fixed-checkpoint motif edits
 
@@ -37,7 +32,7 @@ The response ratio is the active-minus-neutral prediction change divided by the 
 
 ## Run locally
 
-Start with the [NB08 inputs and five-population labels](../data_preparation/README.md) and the [pretrained weights and software](../expression/README.md). NB19 needs the full NB08 dataset manifest, windows and chromosome HDF5 files, indexed GRCh37 FASTA, and a tab-separated table with `donor_id` and the original `population` (CEU, FIN, GBR, TSI, or YRI). Generate the table with `data_preparation.prepare_population`. The original notebook took those labels from the NB18 test manifest. `prepare` uses NumPy, pandas, h5py, scikit-learn, and `samtools`. Training uses PyTorch and AlphaGenome-PyTorch. The examples use Bash and write derived data under `data/`.
+Start with the [NB08 inputs and five-population labels](../data_preparation/README.md) and the [pretrained weights and software](../expression/README.md#training-and-inference). NB19 needs the full NB08 dataset manifest, windows and chromosome HDF5 files, indexed GRCh37 FASTA, and a tab-separated table with `donor_id` and the original `population` (CEU, FIN, GBR, TSI, or YRI). Generate the table with `data_preparation.prepare_population`. The original notebook took those labels from the NB18 test manifest. `prepare` uses NumPy, pandas, h5py, scikit-learn, and `samtools`. Training uses one CUDA GPU and the same Python 3.12+ software environment as Full400. The examples use Bash and write derived data under `data/`.
 
 ```bash
 targets=data/derived/nb19

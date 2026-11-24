@@ -1,20 +1,34 @@
 # Full400 expression benchmark
 
-The benchmark measures how well predicted expression tracks measured expression across validation donors for the same gene. The CV numbers come from the 200 Random-split genes. Each model was scored on the same 3,400 gene–donor validation records.
+For the 200 Random-split genes, Head-only, LoRA, and cis-SNP Ridge were scored on the same 17 validation donors per gene. We computed Pearson r within each gene and averaged the 200 correlations.
 
-| CV model | Mean per-gene Pearson r | Historical run and result file | Local entry point |
+| Model | Mean per-gene Pearson r | Historical run and result file | Local entry point |
 | --- | ---: | --- | --- |
-| Head-only | 0.180279 → **0.18** | `results/nb14/full400_seed42/head/best_val_predictions.tsv` | `python -m expression.train --mode head` |
-| LoRA | 0.248617 → **0.25** | `results/nb14/full400_seed42/lora/best_val_predictions.tsv` | `python -m expression.train --mode lora` |
-| v3 cis-SNP Ridge | 0.337672 → **0.34** | `results/nb15/linear_baselines_v3/validation_predictions.tsv` (`ridge_maf05`) | `python -m expression.ridge` |
+| Head-only | 0.180279 | `results/nb14/full400_seed42/head/best_val_predictions.tsv` | `python -m expression.train --mode head` |
+| LoRA | 0.248617 | `results/nb14/full400_seed42/lora/best_val_predictions.tsv` | `python -m expression.train --mode lora` |
+| v3 cis-SNP Ridge | 0.337672 | `results/nb15/linear_baselines_v3/validation_predictions.tsv` (`ridge_maf05`) | `python -m expression.ridge` |
 
 [Saved validation summary](../results/full400_saved_validation.tsv) records the six-decimal means displayed by **NB16 Cell P2-3** for both groups. **NB15 Cells 29–30** matched the models on gene, donor, group and expression label, then calculated the mean per-gene correlation. NB15 used the calibrated Head and LoRA predictions for its joint table. NB16 verified that subtracting a per-gene offset leaves their within-gene correlations unchanged.
 
 ## Data and software
 
-- Follow the [data preparation guide](../data_preparation/README.md) or use the archived NB03 gene manifest, NB08 dataset manifest, NB08 `gene_windows.tsv` and matching chromosome HDF5 files. The target is the historical `Z` label standardized within each gene across the full 421-donor cohort.
-- Use Python 3.11 or later and the data preparation dependencies. The Ridge path uses scikit-learn and `bcftools` with the same indexed phased GEUVADIS VCFs as the haplotype builder.
-- For the historical Head and LoRA run, use a PyTorch environment with CUDA and NCCL on two GPUs. NB07 recorded the [AlphaGenome-PyTorch revision `72268c011`](https://github.com/genomicsxai/alphagenome-pytorch/commit/72268c011). Use `model_fold_0.safetensors` from [the `gtca/alphagenome_pytorch` weight repository](https://huggingface.co/gtca/alphagenome_pytorch/tree/main) at revision `b01c0ffa73e07c053491f3b5ea8bcf67d93b9920`. The recorded weight SHA-256 is `8aa6adb4cf1e6a967c0ee225e2cd16d2719f2df3c0f5e8d4c3c40b7452f1b6fe`.
+Follow the [data preparation guide](../data_preparation/README.md) or use the archived NB03 gene manifest, NB08 dataset manifest, NB08 `gene_windows.tsv` and matching chromosome HDF5 files. The target is the historical `Z` label standardized within each gene across all 421 donors.
+
+For Ridge or data preparation use Python 3.11 or later. Run the installation command below from the repository root. Ridge also uses `bcftools` and the same indexed phased GEUVADIS VCFs as the haplotype builder.
+
+```bash
+python -m pip install -r data_preparation/requirements.txt scikit-learn
+```
+
+### Training and inference
+
+The [AlphaGenome-PyTorch revision recorded in NB07](https://github.com/genomicsxai/alphagenome-pytorch/commit/72268c011) requires Python 3.12 or later. For the historical Head and LoRA training commands, install a CUDA/NCCL build of PyTorch on a Linux host with two GPUs, then run the dependency command above and install the pinned revision in that environment.
+
+```bash
+python -m pip install 'alphagenome-pytorch @ git+https://github.com/genomicsxai/alphagenome-pytorch.git@72268c011'
+```
+
+Use `model_fold_0.safetensors` from [the `gtca/alphagenome_pytorch` weight repository](https://huggingface.co/gtca/alphagenome_pytorch/tree/b01c0ffa73e07c053491f3b5ea8bcf67d93b9920) at revision `b01c0ffa73e07c053491f3b5ea8bcf67d93b9920`. The recorded weight SHA-256 is `8aa6adb4cf1e6a967c0ee225e2cd16d2719f2df3c0f5e8d4c3c40b7452f1b6fe`.
 
 ## Run the benchmark
 
@@ -82,13 +96,13 @@ python -m expression.compare_validation \
   --output data/runs/full400_validation.tsv
 ```
 
-The scorer verifies coverage and label agreement against the Full400 validation manifest before scoring. Keep best prediction tables beside `best.pt` and `best_validation.json`. The scorer verifies the model, update and file hashes for tables tagged `best`, including renamed and gzip-compressed copies. An older table that carries an update tag is checked as a best export. Archived TSVs without checkpoint or model tags take their model names from the command-line arguments.
+The scorer aligns the gene, donor, group and label against the Full400 validation manifest. Keep the best prediction table beside its `best.pt` and `best_validation.json`. The scorer verifies the model, update and file hashes for best exports, including renamed and gzip-compressed copies. When both best exports record training inputs, it also verifies that Head and LoRA share the training manifest, windows, weights and HDF5 files. Each recorded training manifest must match the supplied Full400 manifest. Archived TSVs without checkpoint or model tags take their model names from the command-line arguments.
 
 The training log and scorer both use the NB15 mean within each group. A gene with constant predictions contributes zero, and a gene with constant validation targets is excluded. Each scored gene has equal weight.
 
 ## Unseen-gene expression evaluation
 
-NB15 evaluated the fixed NB14 Head and LoRA checkpoints on 670 genes across seven chromosomes held out of fine-tuning. All 421 donors contribute to each gene. The historical mean within-gene Pearson scores are **0.048090 for Head** and **0.043512 for LoRA**, the results underlying the application's unseen-gene observation. The Full400 seen-validation comparison used 17 donors per gene. [Saved unseen670 evaluation](../results/nb15_saved_unseen670.tsv)
+NB15 evaluated the fixed NB14 Head and LoRA checkpoints on 670 genes across seven chromosomes held out of fine-tuning. The evaluation uses all 421 donors per gene. Mean within-gene Pearson r is **0.048090 for Head** and **0.043512 for LoRA**. The Full400 seen-validation comparison used 17 donors per gene. [Saved unseen670 evaluation](../results/nb15_saved_unseen670.tsv)
 
 Generate the [five-population labels](../data_preparation/README.md#five-population-donor-labels) before running. The evaluator checks disjoint training and test chromosomes and replays saved validation predictions from two genes in each seen group before processing the test genes. It hashes the chromosome HDF5 files, reads through those same handles, and checks for edits to the open files before publishing gene predictions. Each completed gene carries the evaluation protocol digest so continuation and final aggregation can verify its checkpoint and inputs. Use a fresh output directory for runs created before the per-gene digest was added.
 
