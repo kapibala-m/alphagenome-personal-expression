@@ -28,4 +28,4 @@ NB15 Cell 5 and NB16 Cell 3 report the effect of subtracting a per-gene offset e
 | NB10 Cells 24 and 31 | Native pretrained RNA-seq and CAGE heads on the historical validation split. Random-group mean \(r\) is 0.127868 from RNA-seq and 0.097596 from the 1,280 bp CAGE readout. |
 | NB13 | The 80-gene learning-rate and loss pilots document the development of the Full400 loss. The four-configuration submissions record the intended seed comparisons. |
 | NB17 Part 1 | Error decomposition by gene-mean bias and within-gene error, plus the matched common-SNV Elastic Net comparison. |
-| NB19 Cells 20, 21, and 27 | Validation learning curves, held-out pair-error decomposition, and the central-versus-flanking contribution to natural motif variation. |
+| NB19 Cells 20, 21, and 27 | Validation learning curves, held-out pair-error decomposition, and natural motif variation in the central and flanking regions. |

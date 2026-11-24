@@ -1,10 +1,10 @@
 # Fine-Tuning and Evaluation of AlphaGenome for Personalized Gene Expression Prediction
 
-This project studies how fine-tuning AlphaGenome affects prediction of expression differences between donors for the same gene, and how well those predictions transfer to genes on held-out chromosomes.
+This repository contains code and archived results for fine-tuning AlphaGenome to predict expression differences between GEUVADIS donors at the same gene. The experiments include expression prediction on held-out chromosomes and a synthetic motif-count task for testing transfer across loci.
 
-## My contribution
+## Model and training
 
-I implemented the diploid expression predictor and designed its training loss under Sai Zhang's supervision. The model uses phased haplotypes from 421 GEUVADIS donors. It scores each haplotype with a learned expression head and averages the two scores. The loss includes errors on individual expression z-scores and on expression differences between donors at the same gene. I ran the matched expression comparisons and designed the synthetic motif-count experiment to test transfer to new loci. [Diploid predictor](src/nb11_pairwise_model.py#L19-L38) · [Training loss](expression/train.py#L409-L413)
+The benchmark uses phased haplotypes from 421 GEUVADIS donors. For each gene–donor pair, a shared AlphaGenome backbone and a learned expression head score the two 131,072 bp haplotype windows separately. The diploid prediction is the mean of those scores. Head-only and LoRA runs use the same training objective, with pairwise mean squared error on within-gene expression differences plus 0.01 times single-donor mean squared error on expression z-scores. [Diploid predictor](src/nb11_pairwise_model.py#L19-L38) · [Training loss](expression/train.py#L409-L413)
 
 ## Recorded results
 
